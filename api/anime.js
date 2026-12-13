@@ -3,6 +3,7 @@ const OTAKU_DOMAINS = [
   'https://otakudesu.cloud',
   'https://otakudesu.best',
   'https://otakudesu.blog',
+  'https://otakudesu.show',
   'https://otakudesu.cam'
 ];
 
