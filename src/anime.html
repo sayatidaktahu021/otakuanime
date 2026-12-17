@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Katalog & Nonton Anime — Rakan Aditya Otakuanime</title>
+  <title>Katalog & Info Anime — Rakan Aditya Otakuanime</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/indexhtml.css" />
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
   <style>
     .filter-tabs {
       display: flex;
@@ -85,23 +84,18 @@
       background: #141414;
       color: #facc15;
     }
-    .server-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .server-pill-btn {
-      background: #f4f4f5;
-      border: 1px solid #141414;
-      padding: 4px 9px;
+    .meta-tag-pill {
       font-size: 11px;
       font-weight: 700;
-      cursor: pointer;
+      padding: 3px 8px;
+      background: #f4f4f5;
+      border: 1px solid #141414;
     }
-    .server-pill-btn.active {
-      background: var(--jp-red);
-      color: #fff;
+    .theme-section-box {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #fafafa;
+      border: 1.5px solid #141414;
     }
   </style>
 </head>
@@ -140,7 +134,7 @@
     <section class="section">
       <div class="section-header">
         <span class="jp-badge">アニメ一覧</span>
-        <h1 class="section-title">Katalog & Nonton Anime</h1>
+        <h1 class="section-title">Katalog & Info Anime</h1>
       </div>
 
       <!-- FILTER KATEGORI: ONGOING / COMPLETED / JADWAL / BOOKMARK -->
@@ -149,7 +143,7 @@
           🔥 Sedang Tayang (Ongoing)
         </button>
         <button class="filter-btn" id="btn-completed" onclick="switchCategory('completed', 1)">
-          ✅ Tamat (Completed)
+          ✅ Populer / Tamat
         </button>
         <button class="filter-btn" id="btn-schedule" onclick="switchCategory('schedule', 1)">
           📅 Jadwal Release
@@ -161,7 +155,7 @@
 
       <!-- SEARCH BAR -->
       <form class="anime-toolbar" onsubmit="handleSearchAnime(event)">
-        <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime untuk ditonton (contoh: One Piece, Solo Leveling, Naruto)..." />
+        <input type="text" id="searchAnimeInput" class="search-input" placeholder="Cari judul anime (contoh: One Piece, Solo Leveling, Naruto)..." />
         <button type="submit" class="btn-primary">Cari Anime</button>
         <button type="button" class="btn-outline" onclick="switchCategory('ongoing', 1)">Reset</button>
       </form>
@@ -186,7 +180,7 @@
     </div>
   </footer>
 
-  <!-- MODAL STREAMING & DETAIL ANIME -->
+  <!-- MODAL DETAIL, OPENING/ENDING, TRAILER & EPISODE -->
   <div class="modal-backdrop" id="animeModal" onclick="if(event.target===this) closeAnimeModal()">
     <div class="modal-box light">
       <button class="modal-close" onclick="closeAnimeModal()">✕</button>
@@ -208,7 +202,6 @@
     let activePage = 1;
     let currentListCache = [];
     let bookmarks = JSON.parse(localStorage.getItem('rakan_anime_bookmarks') || '[]');
-    let activeHlsInstance = null;
 
     // ================= AUTH & PROFILE INFO =================
     function initAuth() {
@@ -402,15 +395,14 @@
       renderAnimeGrid(bookmarks);
     }
 
-    // ================= ANIME CATALOG & STREAMING =================
+    // ================= ANIME CATALOG (JIKANJS API) =================
     function createAnimeCardHtml(anime) {
       const isSaved = isAnimeBookmarked(anime.slug, anime.title);
       const encoded = encodeURIComponent(JSON.stringify(anime));
-      const safeTitle = (anime.title || '').replace(/'/g, "\\'");
 
       return `
         <div class="anime-card">
-          <div class="anime-poster-wrap" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}', '${encoded}')" title="Klik untuk menonton & melihat sinopsis">
+          <div class="anime-poster-wrap" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${encoded}')" title="Klik untuk melihat detail, opening & trailer">
             <img src="${anime.poster || 'https://placehold.co/300x400?text=Anime'}" alt="${anime.title}" loading="lazy" />
             <span class="anime-ep-tag">${anime.episode}</span>
             <button class="anime-bm-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleBookmark('${encoded}')" title="${isSaved ? 'Hapus Bookmark' : 'Simpan Bookmark'}">
@@ -419,12 +411,12 @@
           </div>
           <div class="anime-body">
             <div>
-              <div class="anime-title" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}', '${encoded}')">${anime.title}</div>
+              <div class="anime-title" style="cursor:pointer;" onclick="openAnimeDetail('${anime.slug}', '${encoded}')">${anime.title}</div>
               <div class="anime-meta">${anime.releaseDay} • ⭐ ${anime.score}</div>
             </div>
             <div class="card-actions-row">
-              <button class="btn-watch" onclick="openAnimeDetail('${anime.slug}', '${safeTitle}', '${encoded}')">
-                ▶ Tonton & Sinopsis
+              <button class="btn-watch" onclick="openAnimeDetail('${anime.slug}', '${encoded}')">
+                ▶ Detail, OP & Trailer
               </button>
               <button class="btn-bm-card ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${encoded}')" title="Bookmark">
                 ${isSaved ? '★' : '☆'}
@@ -457,22 +449,6 @@
       `;
     }
 
-    async function fetchDirectJikanFallback(category, page = 1) {
-      const url = category === 'completed'
-        ? `https://api.jikan.moe/v4/top/anime?filter=bypopularity&page=${page}&limit=16`
-        : `https://api.jikan.moe/v4/seasons/now?page=${page}&limit=16`;
-      const res = await fetch(url);
-      const json = await res.json();
-      return (json?.data || []).map((a) => ({
-        title: a.title,
-        slug: `mal-${a.mal_id}`,
-        poster: a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '',
-        episode: a.episodes ? `${a.episodes} Eps` : (category === 'completed' ? 'Completed' : 'Ongoing'),
-        releaseDay: a.broadcast?.day || (a.year ? `Tahun ${a.year}` : 'Sub Indo'),
-        score: a.score || 'N/A'
-      }));
-    }
-
     async function switchCategory(category, page = 1) {
       activeCategory = category;
       activePage = Math.max(1, page);
@@ -498,11 +474,11 @@
         const res = await fetch(`/api/anime?type=${encodeURIComponent(category)}&page=${activePage}`);
         const json = await res.json();
 
-        if (!json.success) throw new Error('Gagal memuat data');
+        if (!json.success) throw new Error(json.error || 'Gagal memuat data');
 
         if (category === 'schedule') {
           const days = json.data || [];
-          statusEl.textContent = 'Jadwal rilis anime mingguan (Klik gambar untuk menonton & melihat sinopsis):';
+          statusEl.textContent = 'Jadwal rilis anime mingguan (Klik kartu untuk melihat detail, opening & trailer):';
           container.innerHTML = days.map(d => `
             <div class="schedule-day-block">
               <div class="schedule-day-title">
@@ -515,18 +491,14 @@
           `).join('');
           renderPagination();
         } else {
-          let list = json.data || [];
-          if (list.length === 0) {
-            list = await fetchDirectJikanFallback(category, activePage);
-          }
-          currentListCache = list;
-          const label = category === 'ongoing' ? 'sedang tayang (Ongoing)' : 'tamat (Completed)';
+          currentListCache = json.data || [];
+          const label = category === 'ongoing' ? 'sedang tayang (Ongoing)' : 'populer / tamat';
           statusEl.textContent = `Menampilkan ${currentListCache.length} anime ${label} (Halaman ${activePage}):`;
           renderAnimeGrid(currentListCache);
           renderPagination();
         }
       } catch (err) {
-        statusEl.textContent = 'Gagal memuat data anime. Silakan coba muat ulang.';
+        statusEl.textContent = `Gagal memuat data anime: ${err.message}`;
       }
     }
 
@@ -557,185 +529,109 @@
       }
     }
 
-    // ================= MODAL DETAIL & VIDEO PLAYER (HLS + IFRAME + TRAILER) =================
-    function destroyHls() {
-      if (activeHlsInstance) {
-        activeHlsInstance.destroy();
-        activeHlsInstance = null;
-      }
-    }
-
-    function renderMediaPlayer(container, url, streamType, titleLabel) {
-      destroyHls();
-
-      if (!url) {
-        container.innerHTML = `<p style="color:#c8102e;font-size:13px;">Stream video tidak tersedia untuk episode ini.</p>`;
-        return;
-      }
-
-      const isHls = streamType === 'hls' || url.includes('.m3u8');
-
-      if (isHls) {
-        container.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:#c8102e;">▶ Sedang Menonton: ${titleLabel}</div>
-          <video id="animeHlsVideo" controls autoplay playsinline style="width:100%;max-height:400px;border:2px solid #141414;background:#000;"></video>
-        `;
-        const video = document.getElementById('animeHlsVideo');
-        if (window.Hls && Hls.isSupported()) {
-          activeHlsInstance = new Hls();
-          activeHlsInstance.loadSource(url);
-          activeHlsInstance.attachMedia(video);
-        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          video.src = url;
-        }
-      } else {
-        container.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:#c8102e;">▶ Sedang Menonton: ${titleLabel}</div>
-          <iframe id="animeIframePlayer" src="${url}" allowfullscreen referrerpolicy="no-referrer" style="width:100%;height:380px;border:2px solid #141414;background:#000;"></iframe>
-        `;
-      }
-    }
-
-    async function openAnimeDetail(slug, title = '', encodedAnime = '') {
+    // ================= MODAL DETAIL, OPENING/ENDING, TRAILER & EPISODE =================
+    async function openAnimeDetail(slug, encodedAnime = '') {
       const modal = document.getElementById('animeModal');
       const content = document.getElementById('animeModalContent');
-      destroyHls();
       modal.classList.add('open');
-      content.innerHTML = '<p>Mengambil episode streaming, total episode & sinopsis...</p>';
+      content.innerHTML = '<p>Mengambil detail anime, lagu opening/ending, trailer & daftar episode...</p>';
 
       try {
-        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}&title=${encodeURIComponent(title)}`);
+        const res = await fetch(`/api/anime?type=detail&slug=${encodeURIComponent(slug)}`);
         const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'Gagal memuat detail');
         const d = json.data;
 
         const animeObj = encodedAnime
           ? JSON.parse(decodeURIComponent(encodedAnime))
-          : { title: d.title, slug: d.slug || slug, poster: d.poster, episode: d.totalEpisodes, releaseDay: d.status, score: d.score };
+          : { title: d.title, slug: d.slug, poster: d.poster, episode: d.totalEpisodes, releaseDay: d.status, score: d.score };
         const reEncoded = encodeURIComponent(JSON.stringify(animeObj));
         const saved = isAnimeBookmarked(animeObj.slug, animeObj.title);
 
-        const episodes = d.episodes || [];
-        const epButtons = episodes.map((ep, idx) => `
-          <button class="btn-outline ep-choice-btn" id="ep-btn-${idx}" style="padding:6px 10px;font-size:11.5px;" onclick="playEpisode('${ep.slug}', '${ep.title.replace(/'/g, '')}', ${idx})">
-            ${ep.title}
-          </button>
-        `).join('');
+        const genresHtml = (d.genres || []).length > 0
+          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+               ${d.genres.map(g => `<span class="meta-tag-pill">${g}</span>`).join('')}
+             </div>`
+          : '';
+
+        const studiosHtml = (d.studios || []).length > 0
+          ? `<div style="font-size:12px;color:#555;margin-bottom:8px;"><strong>Studio:</strong> ${d.studios.join(', ')}</div>`
+          : '';
+
+        const openingsHtml = (d.openings || []).length > 0
+          ? `<div class="theme-section-box">
+               <div style="font-weight:700;font-size:12.5px;color:#c8102e;margin-bottom:4px;">🎵 Opening Themes</div>
+               <ul style="font-size:12px;padding-left:18px;line-height:1.6;">
+                 ${d.openings.map(op => `<li>${op}</li>`).join('')}
+               </ul>
+             </div>`
+          : '';
+
+        const endingsHtml = (d.endings || []).length > 0
+          ? `<div class="theme-section-box">
+               <div style="font-weight:700;font-size:12.5px;color:#c8102e;margin-bottom:4px;">🎶 Ending Themes</div>
+               <ul style="font-size:12px;padding-left:18px;line-height:1.6;">
+                 ${d.endings.map(ed => `<li>${ed}</li>`).join('')}
+               </ul>
+             </div>`
+          : '';
+
+        const episodesHtml = (d.episodes || []).length > 0
+          ? `<div style="margin-top:12px;">
+               <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Daftar Episode (${d.episodes.length} Tercatat):</div>
+               <div style="max-height:160px;overflow-y:auto;border:1.5px solid #141414;padding:8px;display:flex;flex-direction:column;gap:4px;background:#fff;">
+                 ${d.episodes.map(ep => `
+                   <div style="font-size:12px;display:flex;justify-content:space-between;gap:8px;padding:4px 6px;background:#fafafa;border-bottom:1px solid #eee;">
+                     <span>${ep.title}${ep.filler ? ' <strong style="color:#c8102e;">[Filler]</strong>' : ''}</span>
+                     <span style="color:#666;font-size:11px;white-space:nowrap;">${ep.aired || ''}</span>
+                   </div>
+                 `).join('')}
+               </div>
+             </div>`
+          : '';
+
+        const malLinkBtn = d.malUrl
+          ? `<a href="${d.malUrl}" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:5px 10px;font-size:11.5px;text-decoration:none;display:inline-flex;align-items:center;">MyAnimeList ↗</a>`
+          : '';
 
         content.innerHTML = `
           <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;">
             <img src="${d.poster}" style="width:140px;border:1.5px solid #141414;object-fit:cover;" />
             <div style="flex:1;min-width:220px;">
               <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:6px;">${d.title}</h3>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
-                <span class="jp-badge">Total Eps: ${d.totalEpisodes}</span>
-                <span style="font-size:12px;font-weight:700;padding:4px 8px;border:1px solid #141414;">Status: ${d.status}</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+                <span class="jp-badge">${d.totalEpisodes}</span>
+                <span style="font-size:12px;font-weight:700;padding:4px 8px;border:1px solid #141414;">${d.status}</span>
                 <span style="font-size:12px;font-weight:700;padding:4px 8px;border:1px solid #141414;">⭐ ${d.score}</span>
                 <button id="modalBookmarkBtn" class="${saved ? 'btn-primary' : 'btn-outline'}" style="padding:5px 10px;font-size:11.5px;" onclick="toggleBookmark('${reEncoded}')">
                   ${saved ? '★ Tersimpan di Bookmark' : '☆ Simpan Bookmark'}
                 </button>
+                ${malLinkBtn}
               </div>
+              ${genresHtml}
+              ${studiosHtml}
               <div style="font-weight:700;font-size:12px;margin-bottom:4px;color:#c8102e;">Sinopsis:</div>
               <p style="font-size:13px;color:#333;max-height:130px;overflow-y:auto;line-height:1.6;">${d.synopsis}</p>
             </div>
           </div>
 
-          <div id="playerArea" style="margin-bottom:14px;"></div>
-
-          ${epButtons ? `
-            <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Pilih Episode untuk Ditonton (${episodes.length} Tersedia):</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;">${epButtons}</div>
-          ` : `
-            <div style="padding:12px;background:#f4f4f5;border:1px solid #d4d4d8;font-size:12.5px;color:#52525b;">
-              Episode streaming belum tersedia untuk judul ini. ${d.trailerUrl ? 'Menampilkan Trailer resmi:' : 'Coba cari judul alternatif di kolom pencarian.'}
+          ${d.trailerUrl ? `
+            <div style="margin-bottom:14px;">
+              <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:#c8102e;">▶ Trailer Resmi:</div>
+              <iframe src="${d.trailerUrl}" allowfullscreen style="width:100%;height:340px;border:2px solid #141414;background:#000;"></iframe>
             </div>
-          `}
-        `;
+          ` : ''}
 
-        if (episodes.length > 0 && episodes[0].slug) {
-          playEpisode(episodes[0].slug, episodes[0].title.replace(/'/g, ''), 0);
-        } else if (d.trailerUrl) {
-          const playerArea = document.getElementById('playerArea');
-          renderMediaPlayer(playerArea, d.trailerUrl, 'iframe', `Trailer — ${d.title}`);
-        }
+          ${openingsHtml}
+          ${endingsHtml}
+          ${episodesHtml}
+        `;
       } catch (err) {
         content.innerHTML = `<p style="color:#c8102e;">Gagal memuat detail anime: ${err.message}</p>`;
       }
     }
 
-    async function playEpisode(epSlug, epTitle, btnIndex = -1) {
-      document.querySelectorAll('.ep-choice-btn').forEach(b => {
-        b.style.background = 'transparent';
-        b.style.color = '#141414';
-      });
-      if (btnIndex >= 0) {
-        const activeEpBtn = document.getElementById(`ep-btn-${btnIndex}`);
-        if (activeEpBtn) {
-          activeEpBtn.style.background = '#141414';
-          activeEpBtn.style.color = '#fff';
-        }
-      }
-
-      const playerArea = document.getElementById('playerArea');
-      playerArea.innerHTML = `<p style="font-size:13px;font-weight:600;">Memuat video player ${epTitle}...</p>`;
-
-      try {
-        const res = await fetch(`/api/anime?type=episode&ep=${encodeURIComponent(epSlug)}`);
-        const json = await res.json();
-        const { streamUrl = '', streamType = 'iframe', servers = [] } = json.data || {};
-
-        renderMediaPlayer(playerArea, streamUrl, streamType, epTitle);
-
-        if (servers.length > 0) {
-          const pills = document.createElement('div');
-          pills.innerHTML = `
-            <div style="font-size:11.5px;font-weight:700;margin-top:8px;color:#555;">Ganti Server / Resolusi:</div>
-            <div class="server-pills">
-              ${servers.map((s, idx) => `
-                <button type="button" class="server-pill-btn ${idx === 0 ? 'active' : ''}" onclick="switchStreamServer('${s.url || ''}', '${s.serverId || ''}', '${s.streamType || 'iframe'}', '${epTitle}', this)">
-                  ${s.label}
-                </button>
-              `).join('')}
-            </div>
-          `;
-          playerArea.appendChild(pills);
-        }
-      } catch (_) {
-        playerArea.innerHTML = `<p style="color:#c8102e;font-size:13px;">Gagal memuat video player.</p>`;
-      }
-    }
-
-    async function switchStreamServer(directUrl, serverId, streamType, epTitle, btnEl) {
-      document.querySelectorAll('.server-pill-btn').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-
-      const playerArea = document.getElementById('playerArea');
-
-      if (directUrl) {
-        const existingPills = playerArea.querySelector('.server-pills')?.parentElement?.outerHTML || '';
-        renderMediaPlayer(playerArea, directUrl, streamType, epTitle);
-        if (existingPills) {
-          playerArea.insertAdjacentHTML('beforeend', existingPills);
-        }
-        return;
-      }
-
-      if (serverId) {
-        try {
-          const res = await fetch(`/api/anime?type=server&serverId=${encodeURIComponent(serverId)}`);
-          const json = await res.json();
-          if (json.data?.streamUrl) {
-            const existingPills = playerArea.querySelector('.server-pills')?.parentElement?.outerHTML || '';
-            renderMediaPlayer(playerArea, json.data.streamUrl, 'iframe', epTitle);
-            if (existingPills) {
-              playerArea.insertAdjacentHTML('beforeend', existingPills);
-            }
-          }
-        } catch (_) {}
-      }
-    }
-
     function closeAnimeModal() {
-      destroyHls();
       document.getElementById('animeModal').classList.remove('open');
       document.getElementById('animeModalContent').innerHTML = '';
     }
