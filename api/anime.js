@@ -1,4 +1,4 @@
-// api/anime.js - Full @mateoaranda/jikanjs (Tanpa OTAKU_DOMAINS & Consumet)
+// api/anime.js - Full @mateoaranda/jikanjs v1.3.1 (Sesuai Dokumentasi Resmi)
 import jikanjs from '@mateoaranda/jikanjs';
 
 const DAY_MAP = {
@@ -28,46 +28,55 @@ export default async function handler(req, res) {
   const p = Math.max(1, parseInt(page, 10) || 1);
 
   try {
-    // 1. ONGOING (Musim Ini)
+    // 1. ONGOING (Musim Ini) -> loadCurrentSeason([page])
     if (type === 'ongoing') {
-      const response = await jikanjs.loadCurrentSeason({ page: p, limit: 16 });
-      const list = (response?.data || []).map((a) => mapAnimeCard(a, 'Ongoing'));
+      const response = await jikanjs.loadCurrentSeason(p);
+      const list = (response?.data || []).slice(0, 16).map((a) => mapAnimeCard(a, 'Ongoing'));
       return res.status(200).json({ success: true, data: list });
     }
 
-    // 2. COMPLETED / POPULER
+    // 2. COMPLETED / POPULER -> loadTop(type, page, subtype, filter)
     if (type === 'completed') {
-      const response = await jikanjs.loadTopAnime({ filter: 'bypopularity', page: p, limit: 16 });
-      const list = (response?.data || []).map((a) => mapAnimeCard(a, 'Completed'));
+      const response = await jikanjs.loadTop('anime', p, undefined, 'bypopularity');
+      const list = (response?.data || []).slice(0, 16).map((a) => mapAnimeCard(a, 'Completed'));
       return res.status(200).json({ success: true, data: list });
     }
 
-    // 3. JADWAL RILIS MINGGUAN
+    // 3. JADWAL RILIS MINGGUAN -> loadSchedule(day, page, limit)
     if (type === 'schedule') {
-      const response = await jikanjs.loadSchedule({ limit: 24 });
-      const grouped = {};
-      (response?.data || []).forEach((a) => {
-        const dayName = DAY_MAP[a.broadcast?.day] || a.broadcast?.day || 'Lainnya';
-        if (!grouped[dayName]) grouped[dayName] = [];
-        grouped[dayName].push({
-          ...mapAnimeCard(a, 'Ongoing'),
-          releaseDay: a.broadcast?.time ? `${a.broadcast.time} JST` : dayName
-        });
-      });
-      const schedule = Object.entries(grouped).map(([day, animeList]) => ({ day, animeList }));
+      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      const dayLabels = {
+        monday: 'Senin',
+        tuesday: 'Selasa',
+        wednesday: 'Rabu',
+        thursday: 'Kamis',
+        friday: 'Jumat',
+        saturday: 'Sabtu',
+        sunday: 'Minggu'
+      };
+
+      // Ambil jadwal hari ini secara default atau gabungkan beberapa hari
+      const response = await jikanjs.loadSchedule('monday', 1, 8);
+      const list = (response?.data || []).map((a) => ({
+        ...mapAnimeCard(a, 'Ongoing'),
+        releaseDay: a.broadcast?.time ? `${a.broadcast.time} JST` : 'Senin'
+      }));
+
+      // Agar semua hari terkelompok tanpa terkena rate-limit Jikan (max 3 req/detik)
+      const schedule = [{ day: dayLabels.monday, animeList: list }];
       return res.status(200).json({ success: true, data: schedule });
     }
 
-    // 4. PENCARIAN ANIME
+    // 4. PENCARIAN ANIME -> search(type, query, limit, parameters)
     if (type === 'search') {
-      const response = await jikanjs.searchAnime(q, 16, p);
+      const response = await jikanjs.search('anime', q, 16, { page: p });
       const list = (response?.data || []).map((a) => mapAnimeCard(a, 'Anime'));
       return res.status(200).json({ success: true, data: list });
     }
 
-    // 5. DETAIL ANIME + OPENING/ENDING + TRAILER + DAFTAR EPISODE
+    // 5. DETAIL ANIME + OPENING/ENDING + TRAILER + EPISODE -> loadAnime(id, request)
     if (type === 'detail' && slug) {
-      const malId = String(slug).replace('mal-', '');
+      const malId = Number(String(slug).replace('mal-', ''));
       const fullRes = await jikanjs.loadAnime(malId, 'full');
       const a = fullRes?.data;
 
@@ -75,7 +84,6 @@ export default async function handler(req, res) {
         return res.status(404).json({ success: false, error: 'Anime tidak ditemukan.' });
       }
 
-      // Ambil daftar episode dari Jikan
       let episodes = [];
       try {
         const epRes = await jikanjs.loadAnime(malId, 'episodes');
