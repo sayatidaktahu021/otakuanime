@@ -1,6 +1,8 @@
 // api/anime.js - Full @mateoaranda/jikanjs v1.3.1 (Sesuai Dokumentasi Resmi)
 import jikanjs from '@mateoaranda/jikanjs';
 
+jikanjs.settings.setBaseURL('https://api.jikan.moe/v4');
+
 const DAY_MAP = {
   Mondays: 'Senin',
   Tuesdays: 'Selasa',
